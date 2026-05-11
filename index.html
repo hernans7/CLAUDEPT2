@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CourseGraph — WWU Course Recommender</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0d0d0d;
+  --paper: #f4f0e8;
+  --accent: #d4500a;
+  --accent2: #1a6b4a;
+  --muted: #6b6560;
+  --rule: #ccc9c0;
+  --card: #fffcf5;
+  --highlight: #fff3e0;
+  --mono: 'Courier Prime', monospace;
+  --display: 'Syne', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--display);
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── HEADER ── */
+header {
+  border-bottom: 2px solid var(--ink);
+  padding: 20px 48px;
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  background: var(--paper);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.logo {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.logo span { color: var(--accent); }
+
+.tagline {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  border-left: 1px solid var(--rule);
+  padding-left: 20px;
+}
+
+/* ── HERO ── */
+.hero {
+  padding: 64px 48px 48px;
+  border-bottom: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 64px;
+  align-items: start;
+}
+
+.hero-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .14em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+h1 {
+  font-size: clamp(36px, 5vw, 60px);
+  font-weight: 800;
+  line-height: 1.0;
+  letter-spacing: -0.03em;
+  margin-bottom: 20px;
+}
+
+h1 em { font-style: normal; color: var(--accent); }
+
+.hero-desc {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--muted);
+  max-width: 380px;
+}
+
+/* ── HOW IT WORKS (right column) ── */
+.how-steps { padding-top: 4px; }
+
+.step {
+  display: flex;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.step:last-child { border-bottom: 1px solid var(--rule); }
+
+.step-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+  min-width: 28px;
+  padding-top: 2px;
+  font-weight: 700;
+}
+
+.step-text {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.step-text strong { font-weight: 700; }
+
+/* ── MAIN TOOL ── */
+.tool-wrap {
+  padding: 48px;
+}
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+/* panel */
+.panel {
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+}
+
+.panel-head {
+  padding: 14px 20px;
+  border-bottom: 1.5px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.panel-body { padding: 20px; }
+
+/* course pills */
+.course-group { margin-bottom: 16px; }
+
+.group-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.course-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.pill {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 5px 12px;
+  border: 1.5px solid var(--rule);
+  border-radius: 2px;
+  cursor: pointer;
+  background: var(--paper);
+  color: var(--muted);
+  transition: all .15s;
+  user-select: none;
+}
+
+.pill:hover { border-color: var(--ink); color: var(--ink); }
+.pill.selected { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+/* career selector */
+.career-select {
+  width: 100%;
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--rule);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%230d0d0d' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  margin-bottom: 6px;
+}
+
+.career-select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+
+.run-btn {
+  width: 100%;
+  margin-top: 20px;
+  padding: 14px;
+  background: var(--ink);
+  color: var(--paper);
+  border: none;
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .15s;
+  border-radius: 2px;
+}
+
+.run-btn:hover { background: var(--accent); }
+
+.sel-count {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+}
+
+/* results */
+.results-empty {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  padding: 60px 20px;
+  line-height: 1.8;
+  border: 1.5px dashed var(--rule);
+  border-radius: 2px;
+}
+
+.result-card {
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  margin-bottom: 16px;
+  overflow: hidden;
+  animation: slideIn .25s ease both;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.result-card:nth-child(2) { animation-delay: .05s; }
+.result-card:nth-child(3) { animation-delay: .1s; }
+.result-card:nth-child(4) { animation-delay: .15s; }
+
+.rc-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rank-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 3px 9px;
+  border-radius: 2px;
+  min-width: 36px;
+  text-align: center;
+}
+
+.rank-badge.gold   { background: #b5860a; }
+.rank-badge.silver { background: #6b6560; }
+.rank-badge.bronze { background: var(--accent); }
+
+.rc-name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  flex: 1;
+}
+
+.score-bar-wrap { display: flex; align-items: center; gap: 10px; }
+
+.score-bar-bg {
+  width: 80px;
+  height: 6px;
+  background: var(--rule);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.score-bar-fill {
+  height: 100%;
+  background: var(--accent2);
+  border-radius: 1px;
+  transition: width .4s ease;
+}
+
+.score-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent2);
+  min-width: 40px;
+}
+
+.rc-body { padding: 16px 20px; }
+
+.rc-row {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.rc-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  min-width: 100px;
+}
+
+.skill-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.skill-chip {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 3px 9px;
+  background: var(--highlight);
+  border: 1px solid #e0c070;
+  border-radius: 2px;
+  color: #7a5500;
+}
+
+.explanation {
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: #f0f5f2;
+  border-left: 3px solid var(--accent2);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.7;
+  color: #1a3d2e;
+  border-radius: 0 2px 2px 0;
+}
+
+/* ── DATA MAP SECTION ── */
+.data-section {
+  padding: 0 48px 64px;
+}
+
+.section-head {
+  padding: 32px 0 24px;
+  border-top: 2px solid var(--ink);
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.section-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+
+.section-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.data-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.data-card {
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+}
+
+.dc-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.dc-icon {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 2px;
+}
+
+.dc-icon.course  { background: #e8f0fe; color: #1a4db5; }
+.dc-icon.skill   { background: var(--highlight); color: #7a5500; }
+.dc-icon.career  { background: #eaf3ee; color: var(--accent2); }
+
+.dc-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.dc-list { padding: 12px 16px; list-style: none; }
+.dc-list li {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink);
+  padding: 5px 0;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dc-list li:last-child { border-bottom: none; }
+.dc-list li::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.dc-list.course li::before  { background: #1a4db5; }
+.dc-list.skill  li::before  { background: #7a5500; }
+.dc-list.career li::before  { background: var(--accent2); }
+
+/* footer */
+footer {
+  border-top: 2px solid var(--ink);
+  padding: 24px 48px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.footer-note {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 480px;
+  line-height: 1.6;
+}
+
+.footer-logo {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.footer-logo span { color: var(--accent); }
+
+@media (max-width: 900px) {
+  header { padding: 16px 24px; }
+  .hero { grid-template-columns: 1fr; padding: 40px 24px 32px; gap: 32px; }
+  .tool-wrap { padding: 32px 24px; }
+  .tool-grid { grid-template-columns: 1fr; }
+  .data-section { padding: 0 24px 40px; }
+  .data-grid { grid-template-columns: 1fr; }
+  footer { padding: 20px 24px; flex-direction: column; gap: 12px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Course<span>Graph</span></div>
+  <div class="tagline">MIS 432 Challenge 2A &mdash; Knowledge Graph + Scoring &mdash; WWU</div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div>
+    <div class="hero-label">Course Recommender</div>
+    <h1>Find your <em>best</em> next elective.</h1>
+    <p class="hero-desc">
+      Same idea as EveryCure &mdash; but instead of drugs and diseases sharing biological targets, here courses and careers share skills.<br><br>
+      Select the courses you have already completed, pick your career goal, and the system scores every elective by how strongly it bridges your background to where you want to go.
+    </p>
+  </div>
+
+  <div class="how-steps">
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-text"><strong>Map courses to skills.</strong> Each course teaches a set of skills (like mTOR in Lab 1). These are stored in a dictionary.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-text"><strong>Map careers to skills.</strong> Each career requires a set of skills. A second dictionary stores these connections.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <div class="step-text"><strong>Find the bridge.</strong> An elective that teaches skills your career needs &mdash; and builds on skills from your completed courses &mdash; scores higher.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">04</div>
+      <div class="step-text"><strong>Score = shared skills.</strong> More skill overlap between elective and career goal means a stronger recommendation. Same formula as Lab 1.</div>
+    </div>
+  </div>
+</section>
+
+<!-- TOOL -->
+<section class="tool-wrap">
+  <div class="tool-grid">
+
+    <!-- LEFT: inputs -->
+    <div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Your completed courses</div>
+          <div class="sel-count" id="sel-count">0 selected</div>
+        </div>
+        <div class="panel-body">
+
+          <div class="course-group">
+            <div class="group-label">Core / Required</div>
+            <div class="course-pills" id="pills-core"></div>
+          </div>
+
+          <div class="course-group">
+            <div class="group-label">Electives (already taken)</div>
+            <div class="course-pills" id="pills-elective"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-head">
+          <div class="panel-title">Career goal</div>
+        </div>
+        <div class="panel-body">
+          <select class="career-select" id="career-select">
+            <option value="">— Choose a career —</option>
+          </select>
+          <div id="career-desc" style="font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.6;min-height:36px;margin-top:4px"></div>
+          <button class="run-btn" onclick="runRecommender()">Find my best electives &rarr;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: results -->
+    <div id="results-area">
+      <div class="results-empty">
+        Select courses you have completed,<br>
+        choose a career goal,<br>
+        then click <strong>Find my best electives</strong>.
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- DATA MAP -->
+<section class="data-section">
+  <div class="section-head">
+    <div class="section-num">§ DATA</div>
+    <div class="section-title">What's inside the knowledge graph</div>
+  </div>
+
+  <div class="data-grid">
+    <div class="data-card">
+      <div class="dc-head">
+        <div class="dc-icon course">C</div>
+        <div class="dc-label">Courses (8)</div>
+      </div>
+      <ul class="dc-list course" id="course-list"></ul>
+    </div>
+    <div class="data-card">
+      <div class="dc-head">
+        <div class="dc-icon skill">S</div>
+        <div class="dc-label">Skills (14)</div>
+      </div>
+      <ul class="dc-list skill" id="skill-list"></ul>
+    </div>
+    <div class="data-card">
+      <div class="dc-head">
+        <div class="dc-icon career">G</div>
+        <div class="dc-label">Career goals (5)</div>
+      </div>
+      <ul class="dc-list career" id="career-list"></ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-note">
+    CourseGraph is an educational knowledge-graph prototype built for MIS 432: AI in Business, Western Washington University.
+    Recommendations are algorithmic &mdash; always consult your academic adviser before enrolling.
+  </div>
+  <div class="footer-logo">Course<span>Graph</span></div>
+</footer>
+
+<script>
+// ============================================================
+// DATA LAYER  —  same dictionary pattern as Lab 1
+// ============================================================
+
+// Every course and the skills it teaches
+const courseSkills = {
+  "MIS 201: Intro to IS":         ["data literacy", "systems thinking", "spreadsheets"],
+  "MIS 320: Database Systems":    ["SQL", "data modeling", "data literacy"],
+  "MIS 330: Systems Analysis":    ["systems thinking", "requirements gathering", "process mapping"],
+  "MIS 340: Business Stats":      ["data literacy", "statistical analysis", "spreadsheets"],
+  "MIS 420: Data Analytics":      ["SQL", "statistical analysis", "data visualization", "Python basics"],
+  "MIS 425: AI in Business":      ["machine learning concepts", "Python basics", "data literacy", "systems thinking"],
+  "MIS 450: IT Project Mgmt":     ["project management", "requirements gathering", "process mapping"],
+  "MIS 460: UX & Design":         ["UX research", "process mapping", "data visualization"],
+};
+
+// Skills each career needs
+const careerSkills = {
+  "Business Analyst": {
+    desc: "Bridges business needs and technology solutions. Heavy on requirements and process work.",
+    skills: ["requirements gathering", "process mapping", "systems thinking", "SQL", "data visualization"]
+  },
+  "Data Analyst": {
+    desc: "Turns raw data into insight. Needs strong SQL, stats, and visualization skills.",
+    skills: ["SQL", "statistical analysis", "data visualization", "data literacy", "Python basics"]
+  },
+  "Product Manager": {
+    desc: "Owns the product roadmap. Needs to communicate across tech, design, and business teams.",
+    skills: ["UX research", "requirements gathering", "project management", "systems thinking", "data literacy"]
+  },
+  "Data Scientist": {
+    desc: "Builds predictive models and extracts insight from complex datasets.",
+    skills: ["Python basics", "machine learning concepts", "statistical analysis", "SQL", "data literacy"]
+  },
+  "IT Project Manager": {
+    desc: "Leads technical teams to deliver systems on time and on budget.",
+    skills: ["project management", "requirements gathering", "process mapping", "systems thinking", "data literacy"]
+  }
+};
+
+// Which courses count as electives (can be recommended)
+const electiveCourses = [
+  "MIS 420: Data Analytics",
+  "MIS 425: AI in Business",
+  "MIS 450: IT Project Mgmt",
+  "MIS 460: UX & Design",
+];
+
+const coreCourses = [
+  "MIS 201: Intro to IS",
+  "MIS 320: Database Systems",
+  "MIS 330: Systems Analysis",
+  "MIS 340: Business Stats",
+];
+
+// ============================================================
+// SCORING ENGINE  —  identical logic to Lab 1 + Lab 3
+// ============================================================
+
+function scoreElective(elective, completedCourses, careerGoal) {
+  const careerNeeds   = careerSkills[careerGoal].skills;
+  const electiveTeaches = courseSkills[elective];
+
+  // Skills this elective teaches that the career actually needs
+  const careerMatch = electiveTeaches.filter(s => careerNeeds.includes(s));
+
+  // Bonus: skills from completed courses that this elective also uses
+  //        (shows the elective builds on what you already know)
+  const completedSkills = completedCourses.flatMap(c => courseSkills[c] || []);
+  const buildOn = electiveTeaches.filter(s => completedSkills.includes(s));
+
+  // Score: career-match skills weighted 2x, build-on skills weighted 1x
+  const score = (careerMatch.length * 2) + (buildOn.length * 1);
+
+  return { elective, careerMatch, buildOn, score };
+}
+
+function makeExplanation(result, careerGoal) {
+  const { elective, careerMatch, buildOn, score } = result;
+  const courseName = elective.split(":")[1].trim();
+
+  let sentence = `${courseName} earns a score of ${score} for ${careerGoal}.`;
+
+  if (careerMatch.length > 0) {
+    const cm = careerMatch.length === 1
+      ? careerMatch[0]
+      : careerMatch.slice(0,-1).join(", ") + " and " + careerMatch.at(-1);
+    sentence += ` It teaches ${cm}, which this career directly needs.`;
+  }
+
+  if (buildOn.length > 0) {
+    const bo = buildOn.length === 1
+      ? buildOn[0]
+      : buildOn.slice(0,-1).join(", ") + " and " + buildOn.at(-1);
+    sentence += ` It also reinforces ${bo} from your completed courses.`;
+  }
+
+  return sentence;
+}
+
+// ============================================================
+// UI LOGIC
+// ============================================================
+
+let selected = new Set();
+
+function buildPills() {
+  const coreWrap = document.getElementById('pills-core');
+  const elecWrap = document.getElementById('pills-elective');
+
+  coreCourses.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'pill';
+    btn.textContent = c.split(":")[0];
+    btn.title = c;
+    btn.onclick = () => togglePill(btn, c);
+    coreWrap.appendChild(btn);
+  });
+
+  electiveCourses.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'pill';
+    btn.textContent = c.split(":")[0];
+    btn.title = c;
+    btn.onclick = () => togglePill(btn, c);
+    elecWrap.appendChild(btn);
+  });
+}
+
+function togglePill(btn, course) {
+  if (selected.has(course)) {
+    selected.delete(course);
+    btn.classList.remove('selected');
+  } else {
+    selected.add(course);
+    btn.classList.add('selected');
+  }
+  document.getElementById('sel-count').textContent = `${selected.size} selected`;
+}
+
+function buildCareerSelect() {
+  const sel = document.getElementById('career-select');
+  Object.keys(careerSkills).forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c;
+    opt.textContent = c;
+    sel.appendChild(opt);
+  });
+  sel.onchange = () => {
+    const v = sel.value;
+    document.getElementById('career-desc').textContent = v ? careerSkills[v].desc : '';
+  };
+}
+
+function runRecommender() {
+  const careerGoal = document.getElementById('career-select').value;
+  const area = document.getElementById('results-area');
+
+  if (!careerGoal) {
+    area.innerHTML = `<div class="results-empty">Please select a career goal first.</div>`;
+    return;
+  }
+
+  // Only recommend electives not already completed
+  const completedArr = Array.from(selected);
+  const toScore = electiveCourses.filter(c => !selected.has(c));
+
+  if (toScore.length === 0) {
+    area.innerHTML = `<div class="results-empty">You have completed all available electives!<br>Select fewer courses to see recommendations.</div>`;
+    return;
+  }
+
+  // Score all candidate electives
+  const results = toScore
+    .map(e => scoreElective(e, completedArr, careerGoal))
+    .filter(r => r.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  if (results.length === 0) {
+    area.innerHTML = `<div class="results-empty">No skill overlap found.<br>Try selecting more completed courses or a different career.</div>`;
+    return;
+  }
+
+  const maxScore = results[0].score;
+
+  const rankLabels = ['gold','silver','bronze'];
+  const rankText   = ['#1','#2','#3'];
+
+  area.innerHTML = `<div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:16px;letter-spacing:.06em;text-transform:uppercase">
+    ${results.length} elective${results.length>1?'s':''} ranked for <strong style="color:var(--ink)">${careerGoal}</strong>
+  </div>`;
+
+  results.forEach((r, i) => {
+    const pct = Math.round((r.score / (maxScore + 1)) * 100);
+    const rankClass = i < 3 ? rankLabels[i] : '';
+    const rankLabel = i < 3 ? rankText[i] : `#${i+1}`;
+    const explanation = makeExplanation(r, careerGoal);
+
+    const allShared = [...new Set([...r.careerMatch, ...r.buildOn])];
+    const chipHtml = allShared.map(s =>
+      `<span class="skill-chip">${s}</span>`
+    ).join('');
+
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    card.style.animationDelay = `${i * 0.06}s`;
+    card.innerHTML = `
+      <div class="rc-header">
+        <div class="rank-badge ${rankClass}">${rankLabel}</div>
+        <div class="rc-name">${r.elective.split(":")[1].trim()}</div>
+        <div class="score-bar-wrap">
+          <div class="score-bar-bg"><div class="score-bar-fill" style="width:${pct}%"></div></div>
+          <div class="score-num">Score ${r.score}</div>
+        </div>
+      </div>
+      <div class="rc-body">
+        <div class="rc-row">
+          <div class="rc-label">Course</div>
+          <div style="font-size:12px;color:var(--muted)">${r.elective.split(":")[0]}</div>
+        </div>
+        <div class="rc-row">
+          <div class="rc-label">Career match</div>
+          <div>${r.careerMatch.length} skills needed by ${careerGoal}</div>
+        </div>
+        <div class="rc-row">
+          <div class="rc-label">Builds on</div>
+          <div>${r.buildOn.length > 0 ? r.buildOn.length + ' skills from your background' : 'nothing yet'}</div>
+        </div>
+        <div class="rc-row">
+          <div class="rc-label">Shared skills</div>
+          <div class="skill-chips">${chipHtml}</div>
+        </div>
+        <div class="explanation">${explanation}</div>
+      </div>
+    `;
+    area.appendChild(card);
+  });
+}
+
+function buildDataLists() {
+  // Courses
+  const cl = document.getElementById('course-list');
+  Object.keys(courseSkills).forEach(c => {
+    const li = document.createElement('li');
+    li.textContent = c.split(":")[1]?.trim() || c;
+    cl.appendChild(li);
+  });
+
+  // Skills (unique)
+  const allSkills = [...new Set(Object.values(courseSkills).flat())].sort();
+  const sl = document.getElementById('skill-list');
+  allSkills.forEach(s => {
+    const li = document.createElement('li'); li.textContent = s; sl.appendChild(li);
+  });
+
+  // Careers
+  const gl = document.getElementById('career-list');
+  Object.keys(careerSkills).forEach(c => {
+    const li = document.createElement('li'); li.textContent = c; gl.appendChild(li);
+  });
+}
+
+// Init
+buildPills();
+buildCareerSelect();
+buildDataLists();
+</script>
+</body>
+</html>
